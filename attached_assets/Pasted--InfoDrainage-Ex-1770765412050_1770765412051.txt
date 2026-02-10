@@ -1,0 +1,359 @@
+// =============================================================================
+// InfoDrainage Explorer — Application Logic
+// =============================================================================
+
+const BASE_URL = 'https://help.autodesk.com/view/INFDS/ENU/?guid=';
+
+// ---- TAB NAVIGATION ----
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---- TIMELINE ----
+function renderTimeline() {
+  const container = document.getElementById('timeline-container');
+  const filter = document.getElementById('timeline-filter').value;
+  const majorOnly = document.getElementById('timeline-major-only').checked;
+
+  let html = '';
+  let totalFeatures = 0;
+  let majorFeatures = 0;
+
+  APP_DATA.timeline.forEach(release => {
+    let features = release.features;
+    if (filter !== 'all') features = features.filter(f => f.cat === filter);
+    if (majorOnly) features = features.filter(f => f.major);
+    if (features.length === 0 && filter !== 'all') return;
+
+    const milestoneClass = release.milestone ? 'milestone' : '';
+    html += `<div class="timeline-item ${milestoneClass}">
+      <span class="version">${release.version}</span>
+      <span style="color:#6C757D; margin-left:8px;">${release.year}</span>
+      <div class="headline">${release.headline}</div>
+      <div class="features">`;
+
+    features.forEach(f => {
+      const tagClass = f.transformative ? 'transformative' : (f.major ? 'major' : '');
+      const region = f.region && f.region !== 'global' ?
+        `<span class="region-badge">${f.region.toUpperCase()}</span>` : '';
+      html += `<span class="feature-tag ${tagClass}">${f.name}${region}</span>`;
+      totalFeatures++;
+      if (f.major) majorFeatures++;
+    });
+
+    html += '</div></div>';
+  });
+
+  container.innerHTML = html;
+  document.getElementById('timeline-stats').innerHTML =
+    `📊 Showing ${totalFeatures} features (${majorFeatures} major) across ${APP_DATA.timeline.length} releases (2017–2026)`;
+}
+
+document.getElementById('timeline-filter').addEventListener('change', renderTimeline);
+document.getElementById('timeline-major-only').addEventListener('change', renderTimeline);
+
+// ---- COMPARISON ----
+function renderComparison() {
+  const container = document.getElementById('comparison-container');
+  const filter = document.getElementById('comparison-filter').value;
+  const diffOnly = document.getElementById('comparison-diff-only').checked;
+
+  // Populate filter
+  const filterSelect = document.getElementById('comparison-filter');
+  if (filterSelect.options.length <= 1) {
+    APP_DATA.comparison.forEach(cat => {
+      const opt = document.createElement('option');
+      opt.value = cat.cat;
+      opt.textContent = cat.cat;
+      filterSelect.appendChild(opt);
+    });
+  }
+
+  let html = `<table class="comparison-table">
+    <thead><tr>
+      <th>Feature</th>
+      <th>InfoDrainage 2026.4</th>
+      <th>EPA SWMM5</th>
+      <th>InfoWorks ICM</th>
+    </tr></thead><tbody>`;
+
+  let totalRows = 0;
+  let diffRows = 0;
+
+  APP_DATA.comparison.forEach(cat => {
+    if (filter !== 'all' && cat.cat !== filter) return;
+    html += `<tr class="cat-header"><td colspan="4">${cat.cat}</td></tr>`;
+
+    cat.features.forEach(f => {
+      const allSame = f.vals.every(v => JSON.stringify(v) === JSON.stringify(f.vals[0]));
+      if (diffOnly && allSame) return;
+      if (!allSame) diffRows++;
+      totalRows++;
+
+      html += '<tr>';
+      html += `<td><strong>${f.name}</strong></td>`;
+      f.vals.forEach(v => {
+        if (v === true) html += '<td class="val-yes">✅ Yes</td>';
+        else if (v === false) html += '<td class="val-no">❌ No</td>';
+        else html += `<td>${v}</td>`;
+      });
+      html += '</tr>';
+    });
+  });
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+  document.getElementById('comparison-summary').innerHTML =
+    `📊 ${totalRows} features compared | ${diffRows} differences found`;
+}
+
+document.getElementById('comparison-filter').addEventListener('change', renderComparison);
+document.getElementById('comparison-diff-only').addEventListener('change', renderComparison);
+
+// ---- QUIZ ----
+let quizState = { questions: [], current: 0, score: 0, total: 0, answered: {} };
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getFilteredQuestions() {
+  const cat = document.getElementById('quiz-category').value;
+  const diff = document.getElementById('quiz-difficulty').value;
+  let qs = [...APP_DATA.quiz];
+  if (cat !== 'all') qs = qs.filter(q => q.cat === cat);
+  if (diff !== 'all') qs = qs.filter(q => q.diff === diff);
+  return qs;
+}
+
+function renderQuiz(questions) {
+  const container = document.getElementById('quiz-container');
+  quizState = { questions, current: 0, score: 0, total: questions.length, answered: {} };
+
+  let html = '';
+  questions.forEach((q, idx) => {
+    html += `<div class="quiz-question" id="qq-${q.id}">
+      <div class="q-meta">Question ${idx + 1}/${questions.length} | ${q.cat} | ${q.diff}</div>
+      <h3>${q.q}</h3>
+      <div class="options">`;
+
+    q.opts.forEach((opt, oi) => {
+      html += `<button class="quiz-option" data-qid="${q.id}" data-idx="${oi}"
+               onclick="answerQuiz(${q.id}, ${oi})">${String.fromCharCode(65 + oi)}) ${opt}</button>`;
+    });
+
+    html += `</div>
+      <div class="quiz-explanation" id="qe-${q.id}">💡 ${q.explain}</div>
+    </div>`;
+  });
+
+  container.innerHTML = html;
+  updateQuizScore();
+}
+
+function answerQuiz(qid, selectedIdx) {
+  if (quizState.answered[qid] !== undefined) return;
+
+  const q = APP_DATA.quiz.find(x => x.id === qid);
+  quizState.answered[qid] = selectedIdx;
+  const isCorrect = selectedIdx === q.correct;
+  if (isCorrect) quizState.score++;
+
+  const buttons = document.querySelectorAll(`[data-qid="${qid}"]`);
+  buttons.forEach((btn, i) => {
+    btn.classList.add('disabled');
+    if (i === q.correct) btn.classList.add('correct');
+    if (i === selectedIdx && !isCorrect) btn.classList.add('wrong');
+  });
+
+  document.getElementById(`qe-${qid}`).style.display = 'block';
+  updateQuizScore();
+}
+
+function updateQuizScore() {
+  const answered = Object.keys(quizState.answered).length;
+  const total = quizState.total;
+  const pct = answered > 0 ? Math.round(quizState.score / answered * 100) : 0;
+  document.getElementById('quiz-score').innerHTML =
+    `🎯 Score: ${quizState.score}/${answered} (${pct}%) | ${total - answered} remaining`;
+}
+
+document.getElementById('quiz-start').addEventListener('click', () => {
+  const qs = shuffleArray(getFilteredQuestions()).slice(0, 10);
+  if (qs.length === 0) { alert('No questions match your filters.'); return; }
+  renderQuiz(qs);
+});
+
+document.getElementById('quiz-all').addEventListener('click', () => {
+  const qs = getFilteredQuestions();
+  if (qs.length === 0) { alert('No questions match your filters.'); return; }
+  renderQuiz(qs);
+});
+
+// ---- HELP NAVIGATOR ----
+function renderNavigator() {
+  const container = document.getElementById('navigator-container');
+  const search = document.getElementById('nav-search').value.toLowerCase();
+  const loadedOnly = document.getElementById('nav-loaded-only').checked;
+
+  let html = '';
+
+  APP_DATA.sitemap.forEach(section => {
+    const matchesSearch = !search ||
+      section.title.toLowerCase().includes(search) ||
+      (section.children || []).some(c => c.title.toLowerCase().includes(search));
+
+    if (!matchesSearch) return;
+    if (loadedOnly && !section.loaded) return;
+
+    const completeTag = section.complete ?
+      '<span class="status-loaded">✅ COMPLETE</span>' : '';
+
+    html += `<div class="nav-section">
+      <div class="nav-section-header" onclick="toggleNav(this)">
+        <span><span class="arrow">▶</span> ${section.title} ${completeTag}</span>
+        <span>${section.loaded ? '<span class="status-loaded">Loaded</span>' : '<span class="status-not-loaded">Not loaded</span>'}</span>
+      </div>
+      <div class="nav-children">`;
+
+    if (section.guid) {
+      html += `<div class="nav-page">
+        <a href="${BASE_URL}${section.guid}" target="_blank">📄 Open in Autodesk Help ↗</a>
+      </div>`;
+    }
+
+    (section.children || []).forEach(child => {
+      if (loadedOnly && !child.loaded) return;
+      if (search && !child.title.toLowerCase().includes(search)) return;
+
+      const status = child.loaded ?
+        '<span class="status-loaded">Loaded</span>' :
+        '<span class="status-not-loaded">Not loaded</span>';
+      const link = child.guid ?
+        `<a href="${BASE_URL}${child.guid}" target="_blank">${child.title} ↗</a>` :
+        child.title;
+
+      html += `<div class="nav-page">${link} ${status}</div>`;
+    });
+
+    html += '</div></div>';
+  });
+
+  container.innerHTML = html;
+}
+
+function toggleNav(el) {
+  el.classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+
+document.getElementById('nav-search').addEventListener('input', renderNavigator);
+document.getElementById('nav-loaded-only').addEventListener('change', renderNavigator);
+
+// ---- KEY FACTS ----
+function renderFacts() {
+  const f = APP_DATA.facts;
+  const container = document.getElementById('facts-container');
+
+  let html = '<div class="fact-grid">';
+
+  // Engine
+  html += `<div class="fact-card">
+    <h3>⚙️ Simulation Engine</h3>
+    <div class="fact-value">${f.engine.name}</div>
+    <table>
+      <tr><td>Routing</td><td>${f.engine.routing}</td></tr>
+      <tr><td>Equations</td><td>${f.engine.equations}</td></tr>
+      <tr><td>Adopted in</td><td>Version ${f.engine.adopted}</td></tr>
+    </table>
+  </div>`;
+
+  // Manning
+  html += `<div class="fact-card">
+    <h3>📐 Manning Formula</h3>
+    <div class="equation-box">${f.manning.equation}</div>
+    <p>Default n: ${f.manning.default_n}</p>
+  </div>`;
+
+  // CW
+  html += `<div class="fact-card">
+    <h3>📐 Colebrook-White Formula</h3>
+    <div class="equation-box">${f.colebrook_white.equation}</div>
+    <table>
+      <tr><td>ks (storm)</td><td>${f.colebrook_white.ks_storm}</td></tr>
+      <tr><td>ks (sanitary)</td><td>${f.colebrook_white.ks_sanitary}</td></tr>
+      <tr><td>Viscosity</td><td>${f.colebrook_white.viscosity}</td></tr>
+    </table>
+  </div>`;
+
+  // Cv
+  html += `<div class="fact-card">
+    <h3>💧 Volumetric Runoff Coefficient</h3>
+    <div class="equation-box">${f.cv.equation}</div>
+    <table>
+      <tr><td>Default Cv</td><td>${f.cv.default}</td></tr>
+      <tr><td>Range</td><td>${f.cv.range}</td></tr>
+      <tr><td>Winter</td><td>${f.cv.winter}</td></tr>
+      <tr><td>Cv × Cr</td><td>${f.cv.cv_times_cr}</td></tr>
+    </table>
+  </div>`;
+
+  // Runoff methods
+  html += `<div class="fact-card">
+    <h3>🌧️ Runoff Methods</h3>
+    <div class="fact-value">${f.runoff_methods} methods</div>
+    <p>SCS, SBUH, ToC, FSR, FEH, ReFH, ReFH2, Laurenson, Modified Rational, SWMM, Time-Area, Green Roof, Sanitary, and more</p>
+  </div>`;
+
+  // SWC Innovation
+  html += `<div class="fact-card">
+    <h3>🌿 SWC Innovation</h3>
+    <p>${f.swc_innovation}</p>
+  </div>`;
+
+  // Licensing
+  html += `<div class="fact-card">
+    <h3>🔑 Licensing Tiers</h3>
+    ${f.licensing_tiers.map(t => `<p>• ${t}</p>`).join('')}
+  </div>`;
+
+  // Conductivity
+  html += `<div class="fact-card">
+    <h3>🧱 Conductivity Rates</h3>
+    <table>
+      <tr><th>Material</th><th>Porosity</th><th>Conductivity</th></tr>
+      ${f.conductivity.map(c => `<tr><td>${c.material}</td><td>${c.porosity}</td><td>${c.k}</td></tr>`).join('')}
+    </table>
+  </div>`;
+
+  // Civil 3D
+  html += `<div class="fact-card">
+    <h3>🔗 Civil 3D Integration</h3>
+    <table>
+      <tr><td>Min version</td><td>${f.c3d_min_version}</td></tr>
+      <tr><td>Native format</td><td>${f.file_format}</td></tr>
+      <tr><td>Results migration</td><td>HGL, EGL, Velocity, Flow Rate</td></tr>
+    </table>
+  </div>`;
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+// ---- INITIALIZE ----
+window.addEventListener('DOMContentLoaded', () => {
+  renderTimeline();
+  renderComparison();
+  renderNavigator();
+  renderFacts();
+});

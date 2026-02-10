@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InfoDrainage Explorer — Timeline, Comparison, Quiz & Help Navigator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <h1>🌊 InfoDrainage Explorer</h1>
+      <p class="subtitle">Interactive Timeline • Technical Comparison • Quiz • Help Navigator</p>
+      <p class="meta">Based on InfoDrainage 2026.4 documentation | Built by Robert Dickinson | swmm5.org</p>
+    </div>
+  </header>
+
+  <nav id="main-nav">
+    <button class="nav-btn active" data-tab="timeline">📅 Timeline</button>
+    <button class="nav-btn" data-tab="comparison">⚖️ Comparison</button>
+    <button class="nav-btn" data-tab="quiz">🎯 Quiz</button>
+    <button class="nav-btn" data-tab="navigator">📖 Help Navigator</button>
+    <button class="nav-btn" data-tab="facts">💡 Key Facts</button>
+  </nav>
+
+  <main>
+    <!-- TIMELINE TAB -->
+    <section id="timeline" class="tab-content active">
+      <div class="tab-header">
+        <h2>📅 InfoDrainage Product Evolution (2017–2026)</h2>
+        <p>Complete history from foundation to AI-powered flood mapping</p>
+        <div class="filter-bar">
+          <label>Filter by category:</label>
+          <select id="timeline-filter">
+            <option value="all">All Features</option>
+            <option value="engine">Engine</option>
+            <option value="swc">Stormwater Controls</option>
+            <option value="hydrology">Hydrology</option>
+            <option value="design">Design</option>
+            <option value="integration">Integration</option>
+            <option value="ui">User Interface</option>
+            <option value="reporting">Reporting</option>
+            <option value="rainfall">Rainfall</option>
+            <option value="data_io">Data I/O</option>
+            <option value="performance">Performance</option>
+          </select>
+          <label>Show only major features:</label>
+          <input type="checkbox" id="timeline-major-only">
+        </div>
+      </div>
+      <div id="timeline-container"></div>
+      <div id="timeline-stats" class="stats-bar"></div>
+    </section>
+
+    <!-- COMPARISON TAB -->
+    <section id="comparison" class="tab-content">
+      <div class="tab-header">
+        <h2>⚖️ InfoDrainage vs SWMM5 vs ICM</h2>
+        <p>Side-by-side technical feature comparison</p>
+        <div class="filter-bar">
+          <label>Category:</label>
+          <select id="comparison-filter">
+            <option value="all">All Categories</option>
+          </select>
+          <label>Highlight differences only:</label>
+          <input type="checkbox" id="comparison-diff-only">
+        </div>
+      </div>
+      <div id="comparison-container"></div>
+      <div id="comparison-summary" class="stats-bar"></div>
+    </section>
+
+    <!-- QUIZ TAB -->
+    <section id="quiz" class="tab-content">
+      <div class="tab-header">
+        <h2>🎯 InfoDrainage Technical Quiz</h2>
+        <p>Test your knowledge of InfoDrainage internals</p>
+        <div class="filter-bar">
+          <label>Category:</label>
+          <select id="quiz-category">
+            <option value="all">All Categories</option>
+            <option value="engine">Engine</option>
+            <option value="hydrology">Hydrology</option>
+            <option value="pipe_friction">Pipe Friction</option>
+            <option value="cv">Runoff Coefficient</option>
+            <option value="swc">Stormwater Controls</option>
+            <option value="civil3d">Civil 3D</option>
+            <option value="hgl">HGL/EGL</option>
+            <option value="flooding">Flooding</option>
+            <option value="history">History</option>
+            <option value="licensing">Licensing</option>
+            <option value="rainfall">Rainfall</option>
+            <option value="file_formats">File Formats</option>
+            <option value="design">Design</option>
+          </select>
+          <label>Difficulty:</label>
+          <select id="quiz-difficulty">
+            <option value="all">All</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+          <button id="quiz-start" class="btn-primary">Start Quiz (10 Questions)</button>
+          <button id="quiz-all" class="btn-secondary">All Questions</button>
+        </div>
+      </div>
+      <div id="quiz-container"></div>
+      <div id="quiz-score" class="stats-bar"></div>
+    </section>
+
+    <!-- HELP NAVIGATOR TAB -->
+    <section id="navigator" class="tab-content">
+      <div class="tab-header">
+        <h2>📖 InfoDrainage Help Navigator</h2>
+        <p>Searchable documentation tree with content summaries</p>
+        <div class="filter-bar">
+          <input type="text" id="nav-search" placeholder="Search help topics..." class="search-input">
+          <label>Show loaded pages only:</label>
+          <input type="checkbox" id="nav-loaded-only">
+        </div>
+      </div>
+      <div id="navigator-container"></div>
+    </section>
+
+    <!-- KEY FACTS TAB -->
+    <section id="facts" class="tab-content">
+      <div class="tab-header">
+        <h2>💡 Key Technical Facts</h2>
+        <p>Essential InfoDrainage technical data at a glance</p>
+      </div>
+      <div id="facts-container"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>InfoDrainage Explorer v1.0 | Data from Autodesk InfoDrainage 2026.4 Help System</p>
+    <p>Created by Robert Dickinson | <a href="https://swmm5.org" target="_blank">swmm5.org</a></p>
+    <p>Coverage: ~53 pages loaded (~35% of help system) | Not affiliated with Autodesk official documentation</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
