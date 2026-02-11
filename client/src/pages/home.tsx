@@ -17,8 +17,8 @@ export default function Home() {
             <Waves className="w-8 h-8" />
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight">InfoDrainage Explorer</h1>
           </div>
-          <p className="text-sm md:text-base opacity-90">Interactive Timeline &bull; Technical Comparison &bull; Quiz &bull; Help Navigator</p>
-          <p className="text-xs opacity-60 mt-1">Based on InfoDrainage 2026.4 documentation | Built by Robert Dickinson | swmm5.org</p>
+          <p className="text-sm md:text-base opacity-90">A Personal Learning Tool by bobSWMM</p>
+          <p className="text-xs opacity-60 mt-1">SWMM5 Expert's Bridge to InfoDrainage 2026.4 | Timeline &bull; Comparison &bull; Quiz &bull; Help Navigator &bull; Key Facts</p>
         </div>
       </header>
 
@@ -59,12 +59,11 @@ export default function Home() {
       </div>
 
       <footer className="border-t border-border py-6 px-4 text-center text-sm text-muted-foreground mt-8">
-        <p>InfoDrainage Explorer v1.0 | Data from Autodesk InfoDrainage 2026.4 Help System</p>
+        <p>InfoDrainage Explorer v1.0 | Personal learning tool by Bob Dickinson (bobSWMM)</p>
         <p className="mt-1">
-          Created by Robert Dickinson |{" "}
           <a href="https://swmm5.org" target="_blank" rel="noopener noreferrer" className="text-chart-1 hover:underline" data-testid="link-swmm5">swmm5.org</a>
         </p>
-        <p className="mt-1 text-xs text-muted-foreground/70">Coverage: ~53 pages loaded (~35% of help system) | Not affiliated with Autodesk official documentation</p>
+        <p className="mt-1 text-xs text-muted-foreground/70">53 key pages curated for SWMM5 expert workflow | Built on Autodesk InfoDrainage 2026.4 documentation</p>
       </footer>
     </div>
   );
