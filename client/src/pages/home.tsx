@@ -59,7 +59,7 @@ export default function Home() {
       </div>
 
       <footer className="border-t border-border py-6 px-4 text-center text-sm text-muted-foreground mt-8">
-        <p>InfoDrainage Explorer v1.0 | Personal learning tool by Bob Dickinson (bobSWMM)</p>
+        <p>InfoDrainage Explorer v1.0 | Personal learning tool by Bob Dickinson (bobSWMM) | Last updated: February 11, 2026</p>
         <p className="mt-1">
           <a href="https://swmm5.org" target="_blank" rel="noopener noreferrer" className="text-chart-1 hover:underline" data-testid="link-swmm5">swmm5.org</a>
         </p>
